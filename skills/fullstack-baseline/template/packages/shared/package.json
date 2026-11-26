@@ -1,0 +1,9 @@
+{
+  "name": "@app/shared",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "lint": "eslint .", "typecheck": "tsc -p ." },
+  "dependencies": { "zod": "4.6.7" },
+  "devDependencies": { "@app/eslint-config": "workspace:*", "@app/tsconfig": "workspace:*", "eslint": "10.13.0" }
+}

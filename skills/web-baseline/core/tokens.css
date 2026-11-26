@@ -1,0 +1,112 @@
+/* web-baseline core v1 — tokens, reset, adaptive rem grid, reveal & shared components.
+   Override the brand block (:root) per project; everything else stays. */
+
+:root {
+  /* ---- brand (override per project) ---- */
+  --background: #ffffff;
+  --foreground: #111111;
+  --ink: #0a0a0a;            /* dark cards / overlays */
+  --muted: #8d8d8d;
+  --line: #e6e5e2;           /* hairlines */
+  --surface: #f1f0ee;
+  --surface-2: #e3e2df;
+  --accent: #b15f2c;
+  --accent-from: #cf8047;
+  --accent-to: #97501f;
+  --hero-bg: #c9c9c9;
+  --font-sans: 'Onest', system-ui, sans-serif;
+  --font-display: var(--font-sans);
+
+  /* ---- shape ---- */
+  --radius-pill: 9999px;
+  --radius-card: 2rem;
+  --radius-card-sm: 1.25rem;
+  --radius-control: .875rem;
+  --text-watermark: 13rem;
+  --shell: 88rem;
+
+  /* ---- motion (spring equivalents) ---- */
+  --ease-spring: cubic-bezier(.22,1,.36,1);   /* {210,26} */
+  --ease-soft:   cubic-bezier(.16,1,.3,1);    /* {180..200,24..26} */
+  --ease-snap:   cubic-bezier(.2,.8,.2,1);    /* hovers {320,18} */
+  --ease-line:   cubic-bezier(.215,.61,.355,1); /* easeOutCubic */
+  --ease-word:   cubic-bezier(.165,.84,.44,1);  /* easeOutQuart */
+  --ease-expo:   cubic-bezier(.16,1,.3,1);      /* easeOutExpo */
+}
+
+/* ---- reset ---- */
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-font-smoothing:antialiased}
+body{background:var(--background);color:var(--foreground);font-family:var(--font-sans);overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+ul,ol{list-style:none}
+img,video,canvas{display:block}
+svg.i{width:1em;height:1em;flex:none;display:block}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tab{font-variant-numeric:tabular-nums}
+
+/* ---- adaptive rem grid: 1rem = 1 design px at each base width ---- */
+@media (max-width:1920px){html{font-size:.833333vw}}
+@media (max-width:1440px){html{font-size:1.111111vw}}
+@media (max-width:1024px){html{font-size:1.5625vw}}
+@media (max-width:640px){html{font-size:4.444444vw}}
+
+.shell{max-width:var(--shell);margin-inline:auto;padding-inline:1.25rem}
+@media (min-width:640px){.shell{padding-inline:2rem}}
+
+.skip{position:absolute;left:-9999px}
+.skip:focus{position:fixed;left:1rem;top:1rem;z-index:200;border-radius:var(--radius-control);background:var(--ink);padding:.5rem 1rem;font-size:.875rem;color:#fff}
+
+/* ---- block reveal: <el class="rv" style="--y:16px;--s:.96;--d:200ms;--o:1"> ---- */
+.rv{opacity:0;transform:translateY(var(--y,16px)) scale(var(--s,1));transition:opacity var(--dur,.8s) var(--ease-spring),transform var(--dur,.8s) var(--ease-spring);transition-delay:var(--d,0ms)}
+.rv.soft{transition-timing-function:var(--ease-soft)}
+.rv.in{opacity:var(--o,1);transform:none}
+
+/* ---- text reveal: <h1 class="split lines|words|letters" data-stagger data-delay> ---- */
+.split .w{display:inline-block;vertical-align:top}
+.split.lines .w,.split.letters .w{overflow:hidden;padding-bottom:.12em;margin-bottom:-.12em}
+.split .wi{display:inline-block;will-change:transform}
+.split.lines .wi{transform:translateY(105%);opacity:0;transition:transform .9s var(--ease-line),opacity .9s var(--ease-line);transition-delay:var(--d,0ms)}
+.split.letters .wi{transform:translateY(105%);opacity:0;transition:transform .9s var(--ease-expo),opacity .9s var(--ease-expo);transition-delay:var(--d,0ms)}
+.split.words .wi{transform:translateY(24px);opacity:0;transition:transform .7s var(--ease-word),opacity .7s var(--ease-word);transition-delay:var(--d,0ms)}
+.split.blur .wi{filter:blur(12px);transition-property:transform,opacity,filter}
+.split.in .wi{transform:none;opacity:1;filter:none}
+
+/* ---- loader (counter + bar, slides up) ---- */
+.wb-loader{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2rem;background:var(--ink);color:#fff;border-radius:0 0 2rem 2rem;transition:transform .8s var(--ease-spring)}
+.wb-loader.out{transform:translateY(-100%)}
+.wb-loader .center{display:flex;flex-direction:column;align-items:center;gap:1.25rem;text-align:center;transition:opacity .6s var(--ease-spring),transform .6s var(--ease-spring)}
+.wb-loader.out .center{opacity:0;transform:translateY(-12px)}
+.wb-loader .prog{width:min(22rem,72vw);display:flex;flex-direction:column;gap:.75rem}
+.wb-loader .track{height:1px;background:rgba(255,255,255,.15)}
+.wb-loader .fill{height:100%;width:0;background:var(--accent-from);transition:width .1s ease-out}
+.wb-loader .meta{display:flex;justify-content:space-between;font-size:.75rem;font-weight:500;text-transform:uppercase;letter-spacing:.05em;color:rgba(255,255,255,.45)}
+
+/* ---- pill button ---- */
+.pill{display:inline-block}
+.pill .hs{display:inline-flex;align-items:center;gap:.75rem;border-radius:var(--radius-pill);font-size:.875rem;font-weight:500;padding:.875rem 1.75rem;white-space:nowrap}
+.pill.arrow .hs{padding:.375rem .375rem .375rem 1.5rem}
+.pill.dark .hs{background:var(--ink);color:#fff}
+.pill.light .hs{background:var(--surface);color:var(--foreground)}
+.pill.outline .hs{border:1px solid var(--line);background:transparent;color:var(--foreground)}
+.pill .badge{width:2.25rem;height:2.25rem;display:grid;place-items:center;border-radius:var(--radius-pill);font-size:1rem;background:var(--ink);color:#fff}
+.pill.dark .badge{background:#fff;color:var(--ink)}
+
+/* ---- eyebrow ---- */
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;font-size:.875rem;font-weight:500;color:color-mix(in srgb,var(--foreground) 70%,transparent)}
+.eyebrow::before{content:"";width:.375rem;height:.375rem;border-radius:9999px;background:color-mix(in srgb,var(--foreground) 50%,transparent)}
+.eyebrow.light{color:rgba(255,255,255,.7)}
+.eyebrow.light::before{background:rgba(255,255,255,.6)}
+.eyebrow.boxed{border:1px solid var(--line);border-radius:9999px;padding:.375rem 1rem}
+
+/* ---- overlays (menu / modal): .wb-overlay[hidden-until .show] ---- */
+.wb-overlay{position:fixed;inset:0;display:none;opacity:0;transition:opacity .45s var(--ease-soft)}
+.wb-overlay.show{display:flex}
+.wb-overlay.open{opacity:1}
+
+/* ---- asset error banner (KIMI rule: failures must be visible) ---- */
+.wb-asset-error{position:fixed;left:1rem;bottom:1rem;z-index:300;max-width:min(32rem,calc(100vw - 2rem));padding:.75rem 1rem;border-radius:.75rem;background:#b00020;color:#fff;font:500 .8rem/1.4 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}

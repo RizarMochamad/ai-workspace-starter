@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peta Fitur — PRD</title>
+<!--
+  Peta fitur PRD (berkas mandiri, tanpa dependensi eksternal, aman dibuka via file://).
+  Tata letak: akar di kiri, tiap baris = kartu fitur + kartu "SUB FITUR"-nya sendiri di kanan
+  (3 sub-fitur teratas + tombol "Lihat semua (n)"), dihubungi garis kurva SVG berdot.
+  Cara pakai: ganti isi <script id="prd-data"> dengan data proyek, lalu simpan sebagai
+  PRD-feature-map.html di root proyek. Bentuk data:
+  { project: { name, status }, features: [ { name, icon, phase, status, subfeatures: [...] } ] }
+  Status yang dikenal: direncanakan | dikerjakan | selesai (ikon: huruf awal atau kunci SVG).
+-->
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f5f6fa; --dot: #c6cce3; --card: #ffffff; --border: #d7daea;
+  --text: #1e2340; --muted: #5b6180; --accent: #4852e0; --line: #aab2ea;
+  --phase-bg: #FF5A1F;
+  --st-plan-bg: #eceef7; --st-plan-fg: #5b6180; --st-plan-dot: #8b90ad;
+  --st-run-bg: #e3edff; --st-run-fg: #2b5bd7; --st-run-dot: #2b5bd7;
+  --st-done-bg: #e2f6ea; --st-done-fg: #1d7a45; --st-done-dot: #1d7a45;
+  --shadow: 0 1px 3px rgba(30, 35, 64, .08);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0B0F1E; --dot: #232c48; --card: #131a2e; --border: #26304f;
+  --text: #ecedf8; --muted: #9aa2c7; --accent: #7c88ff; --line: #3a4577;
+  --phase-bg: #FF6A2E;
+  --st-plan-bg: #202947; --st-plan-fg: #aab2d8; --st-plan-dot: #8189ad;
+  --st-run-bg: #17294d; --st-run-fg: #8fb2ff; --st-run-dot: #5f8dff;
+  --st-done-bg: #143426; --st-done-fg: #79dca9; --st-done-dot: #4ec089;
+  --shadow: 0 1px 4px rgba(0, 0, 0, .45);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0B0F1E; --dot: #232c48; --card: #131a2e; --border: #26304f;
+    --text: #ecedf8; --muted: #9aa2c7; --accent: #7c88ff; --line: #3a4577;
+    --phase-bg: #FF6A2E;
+    --st-plan-bg: #202947; --st-plan-fg: #aab2d8; --st-plan-dot: #8189ad;
+    --st-run-bg: #17294d; --st-run-fg: #8fb2ff; --st-run-dot: #5f8dff;
+    --st-done-bg: #143426; --st-done-fg: #79dca9; --st-done-dot: #4ec089;
+    --shadow: 0 1px 4px rgba(0, 0, 0, .45);
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  min-height: 100vh;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--card);
+}
+.topbar h1 { font-size: 16px; margin: 0; font-weight: 650; }
+.topbar .sub { color: var(--muted); font-size: 12px; }
+.topbar .spacer { flex: 1; }
+.theme-btn {
+  border: 1px solid var(--border); background: var(--card); color: var(--text);
+  border-radius: 10px; padding: 7px 12px; font-size: 13px; cursor: pointer;
+}
+.theme-btn:hover { border-color: var(--accent); }
+.board-wrap {
+  position: relative; overflow: hidden;
+  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  min-height: calc(100vh - 57px);
+  padding: 28px 20px 40px;
+}
+.board { position: relative; display: flex; gap: 44px; align-items: flex-start; max-width: 1240px; margin: 0 auto; }
+.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.col { position: relative; z-index: 1; }
+.root-col { flex: 0 0 224px; position: sticky; top: 20px; }
+.rows { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.root-card { padding: 18px; }
+.root-card .kicker { font-size: 10px; letter-spacing: 1.4px; color: var(--muted); text-transform: uppercase; }
+.root-card h2 { font-size: 17px; margin: 8px 0 10px; line-height: 1.3; overflow-wrap: anywhere; }
+.row { display: flex; gap: 44px; align-items: flex-start; }
+.feature { flex: 1 1 auto; min-width: 0; }
+.sub-col { flex: 0 0 284px; }
+.feat-head {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 13px 16px; background: none; border: 0; color: inherit;
+  font: inherit; text-align: left; cursor: default;
+}
+.icon {
+  flex: 0 0 38px; height: 38px; border-radius: 11px;
+  display: grid; place-items: center;
+  background: var(--st-plan-bg); color: var(--accent); font-weight: 700; font-size: 15px;
+}
+.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.feat-meta { min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.feat-meta h3 { font-size: 14.5px; margin: 0; width: 100%; overflow-wrap: anywhere; }
+.phase {
+  background: var(--phase-bg); color: #fff; font-size: 10px; font-weight: 700;
+  letter-spacing: .7px; text-transform: uppercase; border-radius: 999px; padding: 2.5px 10px;
+}
+.status {
+  font-size: 11px; font-weight: 600; border-radius: 999px; padding: 2.5px 10px;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--st-dot); }
+.status--planned { background: var(--st-plan-bg); color: var(--st-plan-fg); --st-dot: var(--st-plan-dot); }
+.status--run { background: var(--st-run-bg); color: var(--st-run-fg); --st-dot: var(--st-run-dot); }
+.status--done { background: var(--st-done-bg); color: var(--st-done-fg); --st-dot: var(--st-done-dot); }
+.chev { display: none; margin-left: auto; color: var(--muted); font-size: 20px; transition: transform .15s; }
+.sub-card { padding: 14px 16px; }
+.sub-card .kicker { font-size: 10px; letter-spacing: 1.4px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+.sub-card h3 { font-size: 13.5px; margin: 0 0 9px; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
+.sub-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.sub-list li {
+  border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px;
+  font-size: 12.5px; line-height: 1.45; color: var(--text);
+}
+.show-all {
+  margin-top: 10px; width: 100%; border: 1px dashed var(--border); background: none;
+  color: var(--accent); border-radius: 10px; padding: 7px; font-size: 12.5px; cursor: pointer;
+}
+.show-all:hover { border-color: var(--accent); }
+.empty-note { color: var(--muted); font-size: 12.5px; }
+@media (max-width: 700px) {
+  .board-wrap { padding: 18px 14px 32px; }
+  .board { flex-direction: column; gap: 16px; }
+  .links { display: none; }
+  .root-col { position: static; flex: none; width: 100%; }
+  .rows { width: 100%; gap: 12px; }
+  .row { flex-direction: column; gap: 0; }
+  .feature, .sub-col { width: 100%; flex: none; }
+  .feat-head { cursor: pointer; }
+  .chev { display: block; }
+  .sub-col { display: none; padding: 0; border: 0; box-shadow: none; background: none; }
+  .row.open .sub-col {
+    display: block; margin-top: 8px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
+    padding: 12px 14px;
+  }
+  .row.open .chev { transform: rotate(90deg); }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <h1 id="title">Peta Fitur</h1>
+  <span class="sub" id="subtitle"></span>
+  <span class="spacer"></span>
+  <button class="theme-btn" id="theme-btn" type="button" aria-label="Ganti tema warna">Tema</button>
+</header>
+<div class="board-wrap">
+  <div class="board" id="board">
+    <svg class="links" id="links" aria-hidden="true"></svg>
+    <div class="col root-col">
+      <div class="card root-card" id="root-card">
+        <div class="kicker">Proyek</div>
+        <h2 id="root-name">-</h2>
+        <span class="status status--planned" id="root-status">Perencanaan</span>
+      </div>
+    </div>
+    <div class="col rows" id="rows" aria-label="Daftar fitur"></div>
+  </div>
+</div>
+
+<script id="prd-data" type="application/json">
+{
+  "project": { "name": "Catatan Harian Pribadi", "status": "Perencanaan" },
+  "features": [
+    { "name": "Catatan Harian", "icon": "pencil", "phase": 1, "status": "direncanakan",
+      "subfeatures": ["Tulis catatan cepat dengan judul dan isi", "Cari catatan lama lewat kata kunci", "Tandai suasana hati tiap catatan", "Sematkan catatan penting di atas"] },
+    { "name": "Daftar Tugas", "icon": "check", "phase": 2, "status": "direncanakan",
+      "subfeatures": ["Buat tugas harian dari catatan mana pun", "Centang tugas selesai", "Lihat sisa tugas hari ini", "Ulangi tugas rutin tiap hari"] },
+    { "name": "Penanda Mendesak", "icon": "alert", "phase": 2, "status": "selesai",
+      "subfeatures": ["Tandai tugas sebagai mendesak", "Notifikasi untuk tugas mendesak", "Daftar mendesak terpisah di halaman awal"] },
+    { "name": "Catatan Uang", "icon": "coin", "phase": 2, "status": "dikerjakan",
+      "subfeatures": ["Catat pengeluaran harian dalam hitungan detik", "Lihat total pengeluaran per minggu", "Kategori belanja bisa diubah sendiri", "Grafik pengeluaran bulanan"] },
+    { "name": "Asisten Pribadi AI", "icon": "chat", "phase": 3, "status": "direncanakan",
+      "subfeatures": ["Tanya apa pun tentang isi catatan", "Minta ringkasan catatan minggu ini", "Saran tugas berikutnya dari kebiasaan menulis"] },
+    { "name": "Terminal Agent", "icon": "terminal", "phase": 3, "status": "direncanakan",
+      "subfeatures": ["Perintah teks untuk aksi cepat (tambah, cari, ringkas)", "Riwayat perintah yang bisa dipakai ulang", "Simpan hasil perintah sebagai catatan baru"] },
+    { "name": "Masuk & Akun", "icon": "person", "phase": 4, "status": "direncanakan",
+      "subfeatures": ["Daftar dan masuk lewat email", "Sinkron antar perangkat", "Kelola data pribadi dan hapus akun"] },
+    { "name": "Tampilan & Pengaturan", "icon": "gear", "phase": 4, "status": "direncanakan",
+      "subfeatures": ["Mode terang dan gelap", "Ukuran huruf bisa diatur", "Cadangan dan pulihkan data"] }
+  ]
+}
+</script>
+<script>
+(function () {
+  'use strict';
+  var ICONS = {
+    pencil: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    check: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>',
+    alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    coin: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15 9.5a3 3 0 0 0-3-1.5c-1.7 0-3 .9-3 2s1.3 2 3 2 3 .9 3 2-1.3 2-3 2a3 3 0 0 1-3-1.5"/>',
+    chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12Z"/><path d="M8 11h8"/><path d="M8 14h5"/>',
+    terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3"/><path d="M13 15h4"/>',
+    person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a7.9 7.9 0 0 0 .1-6l-2.1-.4a6 6 0 0 0-1-1.7l.6-2L15 3.5l-1.6 1.4a6 6 0 0 0-2 0L9.8 3.5 7.8 4.9l.6 2a6 6 0 0 0-1 1.7L5.3 9a7.9 7.9 0 0 0 .1 6l2.1.4a6 6 0 0 0 1 1.7l-.6 2 2 1.4 1.6-1.4a6 6 0 0 0 2 0l1.6 1.4 2-1.4-.6-2a6 6 0 0 0 1-1.7Z"/>'
+  };
+  var STATUS = {
+    direncanakan: { cls: 'status--planned', label: 'Direncanakan' },
+    dikerjakan: { cls: 'status--run', label: 'Dikerjakan' },
+    selesai: { cls: 'status--done', label: 'Selesai' }
+  };
+  var data;
+  try {
+    data = JSON.parse(document.getElementById('prd-data').textContent);
+    if (!data || !Array.isArray(data.features)) throw new Error('bentuk data salah');
+  } catch (err) {
+    document.getElementById('rows').innerHTML =
+      '<p class="empty-note">Data peta fitur tidak terbaca. Periksa JSON di &lt;script id="prd-data"&gt;.</p>';
+    return;
+  }
+  var showAllFlags = {};
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function statusChip(key, fallbackLabel) {
+    var s = STATUS[key] || STATUS.direncanakan;
+    return '<span class="status ' + s.cls + '">' + esc(fallbackLabel || s.label) + '</span>';
+  }
+  function iconHTML(name, label) {
+    var d = ICONS[name];
+    if (d) return '<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24">' + d + '</svg></span>';
+    return '<span class="icon" aria-hidden="true">' + esc(String(label || '?').charAt(0).toUpperCase()) + '</span>';
+  }
+  function subList(i) {
+    var f = data.features[i];
+    var items = showAllFlags[i] ? f.subfeatures : f.subfeatures.slice(0, 3);
+    var html = '<ul class="sub-list">' + items.map(function (s) {
+      return '<li>' + esc(s) + '</li>';
+    }).join('') + '</ul>';
+    if (f.subfeatures.length > 3) {
+      html += '<button type="button" class="show-all" data-toggle-all="' + i + '"' +
+        ' aria-expanded="' + (showAllFlags[i] ? 'true' : 'false') + '">' +
+        (showAllFlags[i] ? 'Tampilkan 3 teratas' : 'Lihat semua (' + f.subfeatures.length + ')') + '</button>';
+    }
+    return html;
+  }
+  function render() {
+    var project = data.project || {};
+    document.getElementById('title').textContent = 'Peta Fitur';
+    document.getElementById('subtitle').textContent = project.name || '';
+    document.getElementById('root-name').textContent = project.name || 'Proyek';
+    document.getElementById('root-status').textContent = project.status || 'Perencanaan';
+    document.getElementById('rows').innerHTML = data.features.map(function (f, i) {
+      return '<div class="row" data-index="' + i + '">' +
+        '<article class="card feature"><button type="button" class="feat-head" aria-expanded="false">' +
+        iconHTML(f.icon, f.name) +
+        '<span class="feat-meta"><h3>' + esc(f.name) + '</h3>' +
+        '<span class="phase">FASE ' + esc(f.phase) + '</span>' + statusChip(f.status) + '</span>' +
+        '<span class="chev" aria-hidden="true">&#8250;</span></button></article>' +
+        '<aside class="col sub-col card sub-card" aria-label="Sub fitur ' + esc(f.name) + '">' +
+        '<div class="kicker">Sub fitur</div><h3>' + esc(f.name) + '</h3>' + subList(i) + '</aside>' +
+        '</div>';
+    }).join('');
+  }
+  function drawLinks() {
+    var svg = document.getElementById('links');
+    var board = document.getElementById('board');
+    if (!svg || !board) return;
+    if (window.matchMedia('(max-width: 700px)').matches) { svg.innerHTML = ''; return; }
+    var b = board.getBoundingClientRect();
+    svg.setAttribute('viewBox', '0 0 ' + Math.round(b.width) + ' ' + Math.round(b.height));
+    var root = document.getElementById('root-card').getBoundingClientRect();
+    var rx = root.right - b.left, ry = root.top - b.top + root.height / 2;
+    var paths = '<circle cx="' + rx + '" cy="' + ry + '" r="3.5" fill="var(--accent)"/>';
+    var rows = document.querySelectorAll('.row');
+    for (var i = 0; i < rows.length; i++) {
+      var feat = rows[i].querySelector('.feature').getBoundingClientRect();
+      var sub = rows[i].querySelector('.sub-card').getBoundingClientRect();
+      var fx1 = feat.left - b.left, fy = feat.top - b.top + feat.height / 2;
+      var dx = Math.max(20, (fx1 - rx) / 2);
+      paths += '<path d="M' + rx + ' ' + ry + ' C' + (rx + dx) + ' ' + ry + ', ' + (fx1 - dx) + ' ' + fy + ', ' + fx1 + ' ' + fy + '"' +
+        ' fill="none" stroke="var(--line)" stroke-width="1.4"/>' +
+        '<circle cx="' + fx1 + '" cy="' + fy + '" r="3.5" fill="var(--accent)"/>';
+      var sx1 = sub.left - b.left, sy1 = sub.top - b.top + 26;
+      var fx2 = feat.right - b.left, fy2 = fy;
+      var dx2 = Math.max(16, (sx1 - fx2) / 2);
+      paths += '<path d="M' + fx2 + ' ' + fy2 + ' C' + (fx2 + dx2) + ' ' + fy2 + ', ' + (sx1 - dx2) + ' ' + sy1 + ', ' + sx1 + ' ' + sy1 + '"' +
+        ' fill="none" stroke="var(--line)" stroke-width="1.4" stroke-dasharray="4 4"/>' +
+        '<circle cx="' + fx2 + '" cy="' + fy2 + '" r="3.5" fill="var(--accent)"/>' +
+        '<circle cx="' + sx1 + '" cy="' + sy1 + '" r="3.5" fill="var(--accent)"/>';
+    }
+    svg.innerHTML = paths;
+  }
+  function refreshInline(i) {
+    var sub = document.querySelector('.row[data-index="' + i + '"] .sub-card');
+    if (sub) sub.innerHTML = '<div class="kicker">Sub fitur</div><h3>' + esc(data.features[i].name) + '</h3>' + subList(i);
+  }
+  document.getElementById('rows').addEventListener('click', function (e) {
+    var allBtn = e.target.closest('[data-toggle-all]');
+    if (allBtn) {
+      var fi = Number(allBtn.getAttribute('data-toggle-all'));
+      showAllFlags[fi] = !showAllFlags[fi];
+      refreshInline(fi);
+      requestAnimationFrame(drawLinks);
+      return;
+    }
+    var head = e.target.closest('.feat-head');
+    if (!head) return;
+    var row = head.closest('.row');
+    row.classList.toggle('open');
+    head.setAttribute('aria-expanded', row.classList.contains('open') ? 'true' : 'false');
+  });
+  var themeBtn = document.getElementById('theme-btn');
+  function applyTheme(mode) {
+    if (mode) document.documentElement.setAttribute('data-theme', mode);
+    else document.documentElement.removeAttribute('data-theme');
+    try { localStorage.setItem('prd-map-theme', mode || ''); } catch (err) { /* file:// bisa menolak penyimpanan */ }
+    drawLinks();
+  }
+  themeBtn.addEventListener('click', function () {
+    var cur = document.documentElement.getAttribute('data-theme');
+    var dark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    applyTheme(dark ? 'light' : 'dark');
+  });
+  try {
+    var saved = localStorage.getItem('prd-map-theme');
+    if (saved === 'light' || saved === 'dark') document.documentElement.setAttribute('data-theme', saved);
+  } catch (err) { /* abaikan */ }
+  window.addEventListener('resize', drawLinks);
+  render();
+  requestAnimationFrame(drawLinks);
+  window.addEventListener('load', drawLinks);
+})();
+</script>
+</body>
+</html>

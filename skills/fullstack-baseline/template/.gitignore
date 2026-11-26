@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.turbo/
+.env
+*.local
+packages/db/src/generated/
+coverage/
+playwright-report/
+test-results/
