@@ -85,7 +85,8 @@ Tingkat 1:
    https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/install.ps1, baca isinya (ia memeriksa checksum dan
    dapat mengonfigurasi agen yang terdeteksi), lalu jalankan dengan -ExecutionPolicy Bypass. Windows Defender kadang
    menandai binernya sebagai false positive "Wacatac"; jelaskan ini ke pengguna dan jangan mematikan Defender. Setelah itu
-   indeks $WS/skills sebagai project "ai-skills" (mode moderate, --persistence false).
+   indeks $WS/skills sebagai project "ai-skills":  codebase-memory-mcp cli index_repository --repo-path "$WS\skills"
+   --name ai-skills --mode moderate --doc-candidates true --persistence false
 3. scrapling: uv tool install "scrapling[all]" (tanpa "[all]" perintahnya gagal karena modul click hilang), lalu scrapling install
    untuk browser-nya. Daftarkan scrapling-mcp. Uji: satu fetch HTTP sederhana.
 4. ui-skills (MCP http https://www.ui-skills.com/mcp).
@@ -104,10 +105,13 @@ Three.js, Docker.
 Tidak dipasang: Sellbird MCP, voicebox, dan semua yang butuh login akun.
 
 FASE 4: PLUGIN CLAUDE CODE
-Marketplace: anthropics/claude-plugins-official, Leonxlnx/taste-skill, AgriciDaniel/claude-obsidian.
-Tingkat 1: playwright, claude-code-setup. Tingkat 2: firecrawl (tanpa API key), hyperframes, taste-skill dan
-taste-skill-classics, claude-obsidian (jangan arahkan ke vault apa pun). Pasang lewat mekanisme plugin Claude Code,
-bukan menyalin folder.
+Sintaks (sudah diuji): claude plugin marketplace add <owner/repo>, lalu claude plugin install <plugin>@<marketplace>.
+Marketplace: anthropics/claude-plugins-official (nama: claude-plugins-official), Leonxlnx/taste-skill (nama: taste-skill),
+AgriciDaniel/claude-obsidian (nama: agricidaniel-claude-obsidian).
+Tingkat 1: playwright@claude-plugins-official dan claude-code-setup@claude-plugins-official.
+Tingkat 2: firecrawl@claude-plugins-official (tanpa API key), hyperframes@claude-plugins-official, taste-skill@taste-skill,
+claude-obsidian@agricidaniel-claude-obsidian (jangan arahkan ke vault apa pun). Plugin "taste-skill-classics" sudah tidak ada
+di marketplace-nya; lewati. Pasang lewat mekanisme plugin Claude Code, bukan menyalin folder.
 
 FASE 5: ATURAN RUTING KEMAMPUAN
 Tambahkan satu blok bertanda BEGIN/END CAPABILITIES ke ~/.claude/CLAUDE.md (buat file bila belum ada; jangan mengubah
