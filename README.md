@@ -6,6 +6,11 @@ Skill Claude Code buatan sendiri untuk membangun hal baru dengan terarah: tanya 
 Skill ini dipakai bersama prompt setup di repo pemilik. Semua skill berupa folder berisi `SKILL.md`,
 jadi bisa dipasang ke pustaka skill mana pun yang dibaca Claude Code.
 
+## Mulai dari sini (pemula, Windows)
+
+1. Baca [`PRASYARAT.md`](PRASYARAT.md): memasang Claude Code dan login.
+2. Salin isi [`SETUP-PROMPT.md`](SETUP-PROMPT.md) ke Claude Code. Prompt itu menyiapkan pustaka skill, alat, dan plugin secara bertahap.
+
 ## Isi
 
 | Skill | Fungsi |
